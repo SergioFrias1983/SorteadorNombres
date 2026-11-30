@@ -18,8 +18,9 @@
   /* Barra superior: pantallas + giro */
   .top { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
   .tabs { display: flex; flex: 1; background: #e8edf3; border-radius: 12px; padding: 4px; gap: 4px; }
-  .tab { flex: 1; border: 0; background: none; padding: 10px 6px; border-radius: 9px; font-weight: 700;
-    color: #374151; min-height: 44px; }
+  .tab { flex: 1; border: 0; background: none; padding: 8px 2px; border-radius: 9px; font-weight: 700;
+    color: #374151; min-height: 44px; font-size: .85rem; }
+  @media (max-width: 420px) { .giro { font-size: .85rem; padding: 6px 8px; } }
   .tab.on { background: var(--card); color: var(--azul); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
   .giro { border: 2px solid var(--azul); background: var(--card); color: var(--azul); font-weight: 700;
     border-radius: 12px; padding: 8px 10px; min-height: 48px; white-space: nowrap; }
@@ -80,6 +81,23 @@
   .aviso { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #ecfdf3; color: #166534;
     font-weight: 600; text-align: center; }
 
+  /* Pantalla de asistencia */
+  .asisTop { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .resumen { font-weight: 700; font-size: 1.05rem; }
+  .resumen .p { color: #15803d; } .resumen .a { color: #b91c1c; }
+  .acciones { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
+  .acciones button { flex: 1; min-width: 130px; min-height: 44px; border-radius: 10px; font-weight: 600;
+    border: 2px solid var(--line); background: var(--card); color: var(--text); }
+  h3.grupoT { font-size: 1rem; margin: 16px 0 6px; } h3.grupoT.b { color: var(--b); } h3.grupoT.g { color: var(--g); }
+  .alumno { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; min-height: 52px;
+    padding: 10px 12px; margin-bottom: 6px; border-radius: 12px; border: 2px solid #bbf7d0; background: #f0fdf4;
+    color: var(--text); font-size: 1rem; }
+  .alumno .est { margin-left: auto; font-weight: 800; font-size: .85rem; padding: 4px 10px; border-radius: 999px;
+    background: #15803d; color: #fff; white-space: nowrap; }
+  .alumno.aus { border-color: #fecaca; background: #fef2f2; color: #6b7280; }
+  .alumno.aus .nom { text-decoration: line-through; }
+  .alumno.aus .est { background: #b91c1c; }
+  .lista li.aus { color: #b91c1c; }
   .version { text-align: center; color: var(--muted); font-size: .75rem; margin-top: 18px; }
   canvas#confeti { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
   [hidden] { display: none !important; }
@@ -134,6 +152,7 @@
   <div class="top">
     <div class="tabs" role="tablist">
       <button class="tab on" data-p="pSortear" type="button" role="tab">🎲 Sortear</button>
+      <button class="tab" data-p="pAsis" type="button" role="tab">✅ Asistencia</button>
       <button class="tab" data-p="pLista" type="button" role="tab">✏️ Lista</button>
     </div>
     <button class="giro" id="giro" type="button">🔄 Apaisado</button>
@@ -176,7 +195,27 @@
     </div>
   </section>
 
-  <!-- ================= PANTALLA 2: LISTA ================= -->
+  <!-- ================= PANTALLA 2: ASISTENCIA ================= -->
+  <section id="pAsis" hidden>
+    <div class="asisTop">
+      <div class="resumen"><span class="p" id="nPres">0</span> presentes · <span class="a" id="nAus">0</span> ausentes</div>
+      <div class="msg" id="fechaAsis"></div>
+    </div>
+    <p class="msg" style="margin:6px 0 0">Tocá un nombre para marcarlo <b>ausente</b> (rojo). Tocá de nuevo para volver a <b>presente</b>. Solo los presentes entran en el sorteo.</p>
+    <div class="acciones">
+      <button type="button" id="todosPres">✅ Todos presentes</button>
+      <button type="button" id="todosAus">❌ Todos ausentes</button>
+      <button type="button" id="copiarAus">📋 Copiar ausentes</button>
+    </div>
+    <div class="msg" id="avisoAsis" hidden></div>
+    <h3 class="grupoT b">👦 Chicos</h3>
+    <div id="asisB"></div>
+    <h3 class="grupoT g">👧 Chicas</h3>
+    <div id="asisG"></div>
+    <button class="btn verde" type="button" id="irSortear">🎲 Listo, ir a sortear</button>
+  </section>
+
+  <!-- ================= PANTALLA 3: LISTA ================= -->
   <section id="pLista" hidden>
     <p class="msg" style="margin:0">Pegá los nombres, uno por renglón. Podés copiarlos directo de la planilla.</p>
 
@@ -204,7 +243,7 @@
     </p>
   </section>
 
-  <div class="version">Versión 1.3 · 30/11/2026</div>
+  <div class="version">Versión 1.4 · 30/11/2026</div>
 
   <!-- Pantalla grande que aparece al sortear -->
   <div class="grande" id="grande" hidden aria-live="polite">
@@ -243,8 +282,16 @@ let grupo = "todos";
 let salieron = [];
 let girando = false;
 
+/* Asistencia: se guarda por curso y por día (cada día arranca con todos presentes) */
+let ausentes = [];
+const hoy = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const claveAsis = () => "sorteo:ausentes:" + datos.curso + ":" + hoy();
+const guardarAus = () => guardarLS(claveAsis(), ausentes);
+const presente = a => ausentes.indexOf(a.n) === -1;
+
 function cargarDatos() {
   ALUMNOS = [...datos.b.map(n => ({ g: "b", n })), ...datos.g.map(n => ({ g: "g", n }))];
+  ausentes = leerLS(claveAsis(), []).filter(n => ALUMNOS.some(a => a.n === n));
   salieron = leerLS("sorteo:salieron:" + datos.curso, []).filter(n => ALUMNOS.some(a => a.n === n));
   $("sub").textContent = (datos.curso || "Curso") + " · " + ALUMNOS.length + " alumnos";
   document.title = "Sorteo · " + (datos.curso || "nombres");
@@ -257,7 +304,9 @@ function mostrar(p) {
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.p === p));
   $("pSortear").hidden = p !== "pSortear";
   $("pLista").hidden = p !== "pLista";
+  $("pAsis").hidden = p !== "pAsis";
   if (p === "pLista") llenarEditor();
+  if (p === "pAsis") armarAsistencia();
 }
 document.querySelectorAll(".tab").forEach(t => t.onclick = () => mostrar(t.dataset.p));
 
@@ -310,9 +359,51 @@ $("restaurar").onclick = () => {
   cargarDatos(); actualizar(); llenarEditor();
 };
 
+/* ================= ASISTENCIA ================= */
+function armarAsistencia() {
+  const d = new Date();
+  $("fechaAsis").textContent = d.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "numeric", year: "numeric" });
+  ["b", "g"].forEach(g => {
+    const cont = $(g === "b" ? "asisB" : "asisG");
+    cont.innerHTML = "";
+    ALUMNOS.filter(a => a.g === g).forEach(a => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "alumno" + (presente(a) ? "" : " aus");
+      b.setAttribute("aria-pressed", presente(a) ? "false" : "true");
+      b.innerHTML = '<span class="nom"></span><span class="est"></span>';
+      b.querySelector(".nom").textContent = a.n;
+      b.querySelector(".est").textContent = presente(a) ? "Presente" : "Ausente";
+      b.onclick = () => {
+        const i = ausentes.indexOf(a.n);
+        if (i === -1) ausentes.push(a.n); else ausentes.splice(i, 1);
+        guardarAus(); armarAsistencia(); actualizar();
+      };
+      cont.appendChild(b);
+    });
+  });
+  const aus = ausentes.length;
+  $("nPres").textContent = ALUMNOS.length - aus;
+  $("nAus").textContent = aus;
+}
+$("todosPres").onclick = () => { ausentes = []; guardarAus(); armarAsistencia(); actualizar(); };
+$("todosAus").onclick = () => {
+  if (!confirm("¿Marcar a todos como ausentes?")) return;
+  ausentes = ALUMNOS.map(a => a.n); guardarAus(); armarAsistencia(); actualizar();
+};
+$("copiarAus").onclick = () => {
+  const fecha = new Date().toLocaleDateString("es-AR");
+  const texto = (datos.curso || "Curso") + " – Ausentes " + fecha + " (" + ausentes.length + "):\n" +
+    (ausentes.length ? ausentes.map(n => "• " + n).join("\n") : "Ninguno");
+  const ok = () => { $("avisoAsis").textContent = "✅ Copiado. Ya lo podés pegar donde quieras."; $("avisoAsis").hidden = false; };
+  if (navigator.clipboard) navigator.clipboard.writeText(texto).then(ok).catch(() => prompt("Copiá el texto:", texto));
+  else prompt("Copiá el texto:", texto);
+};
+$("irSortear").onclick = () => mostrar("pSortear");
+
 /* ================= SORTEO ================= */
 const delGrupo = () => ALUMNOS.filter(a => grupo === "todos" || a.g === grupo);
-const libre = a => !$("noRepetir").checked || salieron.indexOf(a.n) === -1;
+const libre = a => presente(a) && (!$("noRepetir").checked || salieron.indexOf(a.n) === -1);
 const disponibles = () => delGrupo().filter(libre);
 
 function actualizar() {
@@ -338,7 +429,8 @@ function actualizar() {
   delGrupo().forEach(a => {
     const li = document.createElement("li");
     li.textContent = a.n;
-    if (salieron.indexOf(a.n) !== -1) li.className = "salio";
+    if (!presente(a)) { li.className = "aus"; li.textContent = a.n + " (ausente)"; }
+    else if (salieron.indexOf(a.n) !== -1) li.className = "salio";
     $("lista").appendChild(li);
   });
 
