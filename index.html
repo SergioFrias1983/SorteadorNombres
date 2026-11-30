@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorteo de nombres</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1f2328; --muted: #6b7280; --line: #e3e6ea;
+    --azul: #2f5d8a; --b: #2563eb; --g: #db2777; --oro: #e0b100;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 17px; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px 14px 40px; }
+  h1 { font-size: 1.35rem; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: .9rem; margin-bottom: 14px; }
+
+  .grupos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grupo { font: inherit; font-weight: 700; padding: 12px 6px; border-radius: 12px; cursor: pointer;
+    border: 2px solid var(--line); background: var(--card); color: var(--text); min-height: 52px; }
+  .grupo small { display: block; font-weight: 500; color: var(--muted); font-size: .8rem; }
+  .grupo.on { border-color: var(--azul); background: var(--azul); color: #fff; }
+  .grupo.on small { color: #dbe6f2; }
+  .grupo[data-g="b"].on { background: var(--b); border-color: var(--b); }
+  .grupo[data-g="g"].on { background: var(--g); border-color: var(--g); }
+
+  .op { display: flex; align-items: center; gap: 8px; margin: 12px 2px; font-size: .95rem; }
+  .op input { width: 20px; height: 20px; }
+
+  .pantalla { position: relative; overflow: hidden; background: var(--card); border: 3px solid var(--line);
+    border-radius: 18px; min-height: 170px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; padding: 18px 14px; transition: border-color .3s, background .3s; }
+  .pantalla .tag { font-size: .85rem; color: var(--muted); font-weight: 600; min-height: 1.2em; }
+  .pantalla .nombre { font-size: 1.9rem; font-weight: 800; line-height: 1.2; margin-top: 6px;
+    word-break: break-word; }
+  .pantalla.girando .nombre { color: var(--muted); }
+  .pantalla.ganador { border-color: var(--oro); background: #fff8db; animation: pop .5s ease; }
+  .pantalla.ganador .nombre { color: var(--text); font-size: 2.2rem; }
+  @keyframes pop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+  .barra { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--azul); width: 0; }
+
+  .btn { font: inherit; font-weight: 800; font-size: 1.25rem; width: 100%; min-height: 60px;
+    margin-top: 14px; border: 0; border-radius: 14px; background: var(--azul); color: #fff; cursor: pointer;
+    box-shadow: 0 3px 8px rgba(47,93,138,.3); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn:focus-visible, .grupo:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
+  .caja { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 16px; }
+  .caja h2 { font-size: 1rem; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
+  .link { font: inherit; font-size: .9rem; background: none; border: 0; color: var(--azul);
+    font-weight: 600; text-decoration: underline; cursor: pointer; padding: 6px 2px; }
+  ol { margin: 0; padding-left: 22px; }
+  ol li { padding: 3px 0; }
+  .chip { font-size: .72rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; color: #fff; margin-left: 6px; }
+  .chip.b { background: var(--b); } .chip.g { background: var(--g); }
+  .msg { color: var(--muted); font-size: .9rem; }
+  .lista { columns: 2; column-gap: 16px; font-size: .9rem; margin: 0; padding-left: 18px; }
+  .lista li.salio { color: var(--muted); text-decoration: line-through; }
+  .version { text-align: center; color: var(--muted); font-size: .75rem; margin-top: 18px; }
+  canvas#confeti { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { .pantalla.ganador { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="confeti"></canvas>
+<main>
+  <h1>🎲 Sorteo de nombres</h1>
+  <div class="sub" id="sub">5to A</div>
+
+  <div class="grupos" role="group" aria-label="Grupo para sortear">
+    <button class="grupo on" data-g="todos" type="button">Todos<small id="nTodos"></small></button>
+    <button class="grupo" data-g="b" type="button">Varones<small id="nB"></small></button>
+    <button class="grupo" data-g="g" type="button">Chicas<small id="nG"></small></button>
+  </div>
+
+  <label class="op"><input type="checkbox" id="noRepetir" checked> No repetir (no vuelven a salir los que ya salieron)</label>
+
+  <div class="pantalla" id="pantalla" aria-live="polite">
+    <div class="tag" id="tag">Elegí un grupo y tocá Sortear</div>
+    <div class="nombre" id="nombre">¿Quién será?</div>
+    <div class="barra" id="barra"></div>
+  </div>
+
+  <button class="btn" id="sortear" type="button">🎲 Sortear</button>
+
+  <div class="caja">
+    <h2><span>Ya salieron (<span id="nSalieron">0</span>)</span>
+      <button class="link" id="reiniciar" type="button">Reiniciar</button></h2>
+    <ol id="historial"></ol>
+    <div class="msg" id="sinHistorial">Todavía no se sorteó a nadie.</div>
+  </div>
+
+  <div class="caja">
+    <h2><span>Lista del curso</span></h2>
+    <ul class="lista" id="lista"></ul>
+  </div>
+
+  <div class="version">Versión 1.0 · 30/11/2026</div>
+</main>
+
+<script>
+/* ===== LISTA DE ALUMNOS =====
+   b = varón, g = chica. Para otro curso, cambiá esta lista. */
+const CURSO = "5to A";
+const ALUMNOS = [
+  ["b", "Alderete, Isaías Maximiliano"],
+  ["b", "Benitez, Matheo Jorge"],
+  ["b", "Figueroa Germán"],
+  ["b", "Gómez Gerónimo"],
+  ["b", "González Lucas"],
+  ["b", "Herrera Felipe"],
+  ["b", "Ramírez Colque Thiago"],
+  ["b", "Rolón Austin Nehemías"],
+  ["b", "Sánchez Emanuel Ian"],
+  ["g", "Aieta Bianca Mailen"],
+  ["g", "Araujo, Valentina"],
+  ["g", "Arias, Charo"],
+  ["g", "Brandán, Maia Michelle"],
+  ["g", "Cataldo Dezza, Yazmin Ailén"],
+  ["g", "Coronel Valentina Abigail"],
+  ["g", "Da Cunha Carvalo, Alma Quimey"],
+  ["g", "Farias, Nahiara"],
+  ["g", "Fernández Abbi Isabella"],
+  ["g", "Guzmán Francesca"],
+  ["g", "Ibarra Barrionuevo Juana"],
+  ["g", "Lasso de la Vega Magalí"],
+  ["g", "Luján Zoé"],
+  ["g", "Mansilla Kaila"],
+  ["g", "Palombo Morena Quimey"],
+  ["g", "Quiroga Nicole"],
+  ["g", "Regenjo Emily"],
+  ["g", "Ríos Victoria Oriana"],
+  ["g", "Sánchez Amber"],
+  ["g", "Segura Cajal Ailén"],
+  ["g", "Weidle Cielo Isabela"],
+  ["g", "Iriarte Francesca"],
+  ["g", "Alderete, Connie Priscila"]
+].map(([g, n]) => ({ g, n: n.trim() }));
+
+const DURACION = 5000; // milisegundos de animación
+
+const $ = id => document.getElementById(id);
+$("sub").textContent = CURSO + " · " + ALUMNOS.length + " alumnos";
+
+let grupo = "todos";
+let salieron = [];      // nombres en el orden en que salieron
+let girando = false;
+
+// Guardado en el navegador (por si se recarga la página)
+const CLAVE = "sorteo:" + CURSO;
+try { salieron = JSON.parse(localStorage.getItem(CLAVE) || "[]").filter(n => ALUMNOS.some(a => a.n === n)); } catch (e) {}
+const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(salieron)); } catch (e) {} };
+
+const delGrupo = () => ALUMNOS.filter(a => grupo === "todos" || a.g === grupo);
+const disponibles = () => delGrupo().filter(a => !$("noRepetir").checked || salieron.indexOf(a.n) === -1);
+
+function actualizar() {
+  const libres = a => !$("noRepetir").checked || salieron.indexOf(a.n) === -1;
+  const cuenta = g => ALUMNOS.filter(a => (g === "todos" || a.g === g) && libres(a)).length;
+  $("nTodos").textContent = cuenta("todos") + " disponibles";
+  $("nB").textContent = cuenta("b") + " disponibles";
+  $("nG").textContent = cuenta("g") + " disponibles";
+
+  $("nSalieron").textContent = salieron.length;
+  $("sinHistorial").hidden = salieron.length > 0;
+  $("historial").innerHTML = "";
+  salieron.forEach(n => {
+    const a = ALUMNOS.find(x => x.n === n);
+    const li = document.createElement("li");
+    li.textContent = n;
+    const c = document.createElement("span");
+    c.className = "chip " + a.g; c.textContent = a.g === "b" ? "V" : "Ch";
+    li.appendChild(c);
+    $("historial").appendChild(li);
+  });
+
+  $("lista").innerHTML = "";
+  delGrupo().forEach(a => {
+    const li = document.createElement("li");
+    li.textContent = a.n;
+    if (salieron.indexOf(a.n) !== -1) li.className = "salio";
+    $("lista").appendChild(li);
+  });
+
+  if (!girando) {
+    const n = disponibles().length;
+    $("sortear").disabled = n === 0;
+    $("sortear").textContent = n === 0 ? "Ya salieron todos de este grupo" : "🎲 Sortear";
+  }
+}
+
+document.querySelectorAll(".grupo").forEach(b => b.onclick = () => {
+  if (girando) return;
+  grupo = b.dataset.g;
+  document.querySelectorAll(".grupo").forEach(x => x.classList.toggle("on", x === b));
+  actualizar();
+});
+$("noRepetir").onchange = actualizar;
+$("reiniciar").onclick = () => {
+  if (girando) return;
+  if (salieron.length && !confirm("¿Borrar la lista de los que ya salieron?")) return;
+  salieron = []; guardar(); actualizar();
+  $("pantalla").className = "pantalla";
+  $("tag").textContent = "Elegí un grupo y tocá Sortear";
+  $("nombre").textContent = "¿Quién será?";
+};
+
+/* ---------- Sorteo con animación: rápido al principio y cada vez más lento ---------- */
+$("sortear").onclick = () => {
+  const lista = disponibles();
+  if (!lista.length || girando) return;
+  girando = true;
+  $("sortear").disabled = true;
+  $("sortear").textContent = "Sorteando…";
+  document.querySelectorAll(".grupo").forEach(b => b.disabled = true);
+
+  const ganador = lista[Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * lista.length)];
+  const pantalla = $("pantalla");
+  pantalla.className = "pantalla girando";
+  $("tag").textContent = grupo === "todos" ? "Sorteando entre todos…" : grupo === "b" ? "Sorteando entre los varones…" : "Sorteando entre las chicas…";
+
+  const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const dur = reducido ? 1200 : DURACION;
+  const inicio = performance.now();
+  let anterior = "";
+
+  function paso() {
+    const t = (performance.now() - inicio) / dur;
+    $("barra").style.width = Math.min(100, t * 100) + "%";
+    if (t >= 1) return terminar();
+    let a;
+    do { a = lista[Math.floor(Math.random() * lista.length)]; } while (lista.length > 1 && a.n === anterior);
+    anterior = a.n;
+    $("nombre").textContent = a.n;
+    // intervalo: de 50 ms a 450 ms (se va frenando)
+    const espera = 50 + 400 * t * t;
+    setTimeout(paso, espera);
+  }
+
+  function terminar() {
+    $("barra").style.width = "0";
+    $("nombre").textContent = ganador.n;
+    $("tag").textContent = "🎉 ¡Salió " + (ganador.g === "b" ? "él" : "ella") + "!";
+    pantalla.className = "pantalla ganador";
+    salieron.push(ganador.n); guardar();
+    girando = false;
+    document.querySelectorAll(".grupo").forEach(b => b.disabled = false);
+    actualizar();
+    if (!reducido) confeti();
+  }
+  paso();
+};
+
+/* ---------- Confeti ---------- */
+function confeti() {
+  const cv = $("confeti"), ctx = cv.getContext("2d");
+  cv.width = innerWidth; cv.height = innerHeight;
+  const colores = ["#2563eb", "#db2777", "#e0b100", "#15803d", "#f97316"];
+  const p = Array.from({ length: 120 }, () => ({
+    x: innerWidth / 2, y: innerHeight / 3,
+    vx: (Math.random() - .5) * 12, vy: Math.random() * -12 - 3,
+    r: 4 + Math.random() * 5, c: colores[Math.floor(Math.random() * colores.length)], rot: Math.random() * 6
+  }));
+  const fin = performance.now() + 2500;
+  (function dibujar() {
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    p.forEach(q => {
+      q.vy += .35; q.x += q.vx; q.y += q.vy; q.rot += .2;
+      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot);
+      ctx.fillStyle = q.c; ctx.fillRect(-q.r, -q.r / 2, q.r * 2, q.r);
+      ctx.restore();
+    });
+    if (performance.now() < fin) requestAnimationFrame(dibujar);
+    else ctx.clearRect(0, 0, cv.width, cv.height);
+  })();
+}
+
+actualizar();
+</script>
+</body>
+</html>
