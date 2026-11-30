@@ -104,6 +104,26 @@
   body.horizontal #pSortear .caja.curso { display: none; }
   body.horizontal .cols textarea { min-height: 150px; }
 
+  /* ---------- Pantalla grande durante el sorteo ---------- */
+  .grande { position: fixed; inset: 0; z-index: 9; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; padding: 20px 4vw;
+    background: radial-gradient(circle at 50% 40%, #24476b, #0f2236); color: #fff;
+    container-type: size; }
+  body.rotado .grande { position: absolute; }
+  /* En vertical, la pantalla grande se muestra acostada (apaisada) para que el nombre sea más grande */
+  .grande.giro90 { inset: auto; top: 0; left: 100vw; width: 100vh; height: 100vw;
+    transform: rotate(90deg); transform-origin: top left; }
+  .grande .gTag { font-size: clamp(1rem, 4.5cqmin, 2rem); font-weight: 700; opacity: .85; min-height: 1.3em; }
+  .grande .gNombre { font-weight: 900; line-height: 1.1; margin: 2vh 0; word-break: break-word;
+    font-size: clamp(2.2rem, min(11cqw, 22cqh), 9rem); letter-spacing: .5px; }
+  .grande.girando .gNombre { opacity: .8; }
+  .grande.ganador { background: radial-gradient(circle at 50% 40%, #fff3c4, #f6d365); color: #1f2328; }
+  .grande.ganador .gNombre { animation: pop .5s ease; }
+  .grande .gBarra { position: absolute; left: 0; bottom: 0; height: 10px; width: 0; background: #f59e0b; }
+  .grande .gBotones { display: flex; gap: 12px; margin-top: 2vh; flex-wrap: wrap; justify-content: center; }
+  .grande .gBotones button { font-weight: 800; font-size: 1.15rem; min-height: 56px; padding: 10px 22px;
+    border-radius: 14px; border: 0; background: var(--azul); color: #fff; }
+  .grande .gBotones button.sec { background: #fff; color: var(--azul); border: 2px solid var(--azul); }
   @media (prefers-reduced-motion: reduce) { .pantalla.ganador { animation: none; } }
 </style>
 </head>
@@ -183,7 +203,18 @@
     </p>
   </section>
 
-  <div class="version">Versión 1.1 · 30/11/2026</div>
+  <div class="version">Versión 1.2 · 30/11/2026</div>
+
+  <!-- Pantalla grande que aparece al sortear -->
+  <div class="grande" id="grande" hidden aria-live="polite">
+    <div class="gTag" id="gTag"></div>
+    <div class="gNombre" id="gNombre"></div>
+    <div class="gBotones" id="gBotones" hidden>
+      <button type="button" id="gOtra">🎲 Sortear otra vez</button>
+      <button type="button" class="sec" id="gCerrar">✕ Cerrar</button>
+    </div>
+    <div class="gBarra" id="gBarra"></div>
+  </div>
 </div>
 
 <script>
@@ -348,6 +379,10 @@ $("sortear").onclick = () => {
   const pantalla = $("pantalla");
   pantalla.className = "pantalla girando";
   $("tag").textContent = grupo === "todos" ? "Sorteando entre todos…" : grupo === "b" ? "Sorteando entre los varones…" : "Sorteando entre las chicas…";
+  abrirGrande();
+  $("grande").className = "grande girando" + (girada90 ? " giro90" : "");
+  $("gTag").textContent = $("tag").textContent;
+  $("gBotones").hidden = true;
 
   const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const dur = reducido ? 1200 : DURACION;
@@ -356,18 +391,20 @@ $("sortear").onclick = () => {
 
   function paso() {
     const t = (performance.now() - inicio) / dur;
-    $("barra").style.width = Math.min(100, t * 100) + "%";
+    $("barra").style.width = $("gBarra").style.width = Math.min(100, t * 100) + "%";
     if (t >= 1) return terminar();
     let a;
     do { a = lista[Math.floor(Math.random() * lista.length)]; } while (lista.length > 1 && a.n === anterior);
     anterior = a.n;
-    $("nombre").textContent = a.n;
+    $("nombre").textContent = $("gNombre").textContent = a.n;
     setTimeout(paso, 50 + 400 * t * t);   // de 50 ms a 450 ms
   }
   function terminar() {
-    $("barra").style.width = "0";
-    $("nombre").textContent = ganador.n;
-    $("tag").textContent = "🎉 ¡Salió " + (ganador.g === "b" ? "él" : "ella") + "!";
+    $("barra").style.width = $("gBarra").style.width = "0";
+    $("nombre").textContent = $("gNombre").textContent = ganador.n;
+    $("tag").textContent = $("gTag").textContent = "🎉 ¡Salió " + (ganador.g === "b" ? "él" : "ella") + "!";
+    $("grande").className = "grande ganador" + (girada90 ? " giro90" : "");
+    $("gBotones").hidden = false;
     pantalla.className = "pantalla ganador";
     salieron.push(ganador.n); guardarSalieron();
     girando = false;
@@ -377,6 +414,40 @@ $("sortear").onclick = () => {
   }
   paso();
 };
+
+/* ================= PANTALLA GRANDE ================= */
+let pantallaCompletaPropia = false, giroPropio = false, girada90 = false;
+async function abrirGrande() {
+  const g = $("grande");
+  g.hidden = false;
+  if (apaisado) return;                       // ya está apaisada: no hace falta nada más
+  // 1) Pantalla completa + girar el celular de verdad (Android)
+  try {
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      await document.documentElement.requestFullscreen();
+      pantallaCompletaPropia = true;
+    }
+    await screen.orientation.lock("landscape");
+    giroPropio = true;
+    return;
+  } catch (e) { /* no se pudo girar */ }
+  // 2) Si sigue en vertical, se muestra la pantalla grande acostada
+  if (innerHeight > innerWidth) { g.classList.add("giro90"); girada90 = true; }
+}
+function cerrarGrande() {
+  const g = $("grande");
+  g.hidden = true;
+  g.classList.remove("giro90"); girada90 = false;
+  if (giroPropio) { try { screen.orientation.unlock(); } catch (e) {} giroPropio = false; }
+  if (pantallaCompletaPropia && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  pantallaCompletaPropia = false;
+}
+$("gCerrar").onclick = cerrarGrande;
+$("gOtra").onclick = () => {
+  if (!disponibles().length) { $("gTag").textContent = "Ya salieron todos de este grupo"; return; }
+  $("sortear").click();
+};
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("grande").hidden && !girando) cerrarGrande(); });
 
 /* ================= MODO APAISADO / VERTICAL ================= */
 let apaisado = false;
