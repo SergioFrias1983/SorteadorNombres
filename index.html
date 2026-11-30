@@ -152,6 +152,7 @@
           <button class="grupo" data-g="g" type="button">Chicas<small id="nG"></small></button>
         </div>
         <label class="op"><input type="checkbox" id="noRepetir" checked> No repetir a los que ya salieron</label>
+        <label class="op"><input type="checkbox" id="sonido" checked> 🔊 Sonido fuerte</label>
         <button class="btn" id="sortear" type="button">🎲 Sortear</button>
       </div>
 
@@ -203,7 +204,7 @@
     </p>
   </section>
 
-  <div class="version">Versión 1.2 · 30/11/2026</div>
+  <div class="version">Versión 1.3 · 30/11/2026</div>
 
   <!-- Pantalla grande que aparece al sortear -->
   <div class="grande" id="grande" hidden aria-live="polite">
@@ -380,6 +381,7 @@ $("sortear").onclick = () => {
   pantalla.className = "pantalla girando";
   $("tag").textContent = grupo === "todos" ? "Sorteando entre todos…" : grupo === "b" ? "Sorteando entre los varones…" : "Sorteando entre las chicas…";
   abrirGrande();
+  audioIniciar();
   $("grande").className = "grande girando" + (girada90 ? " giro90" : "");
   $("gTag").textContent = $("tag").textContent;
   $("gBotones").hidden = true;
@@ -397,6 +399,7 @@ $("sortear").onclick = () => {
     do { a = lista[Math.floor(Math.random() * lista.length)]; } while (lista.length > 1 && a.n === anterior);
     anterior = a.n;
     $("nombre").textContent = $("gNombre").textContent = a.n;
+    sonidoTic(t);
     setTimeout(paso, 50 + 400 * t * t);   // de 50 ms a 450 ms
   }
   function terminar() {
@@ -404,6 +407,7 @@ $("sortear").onclick = () => {
     $("nombre").textContent = $("gNombre").textContent = ganador.n;
     $("tag").textContent = $("gTag").textContent = "🎉 ¡Salió " + (ganador.g === "b" ? "él" : "ella") + "!";
     $("grande").className = "grande ganador" + (girada90 ? " giro90" : "");
+    sonidoGanador();
     $("gBotones").hidden = false;
     pantalla.className = "pantalla ganador";
     salieron.push(ganador.n); guardarSalieron();
@@ -474,6 +478,67 @@ async function ponerVertical() {
 $("giro").onclick = () => apaisado ? ponerVertical() : ponerApaisado();
 // Si el usuario sale de pantalla completa con el botón "atrás", vuelve a vertical
 document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && apaisado && !document.body.classList.contains("rotado")) ponerVertical(); });
+
+/* ================= SONIDO (fuerte) =================
+   Se genera con el navegador (no necesita archivos). Pasa por un compresor
+   para que suene lo más fuerte posible sin distorsionar de más.
+   El volumen máximo real lo pone el volumen del celular/parlante. */
+let ac = null, salida = null;
+try { $("sonido").checked = leerLS("sorteo:sonido", true); } catch (e) {}
+$("sonido").onchange = () => guardarLS("sorteo:sonido", $("sonido").checked);
+function audioIniciar() {
+  if (!$("sonido").checked) return;
+  try {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -24; comp.knee.value = 0; comp.ratio.value = 20;
+      comp.attack.value = 0.002; comp.release.value = 0.1;
+      const subir = ac.createGain(); subir.gain.value = 2.2;   // empuja el volumen después del compresor
+      const limite = ac.createDynamicsCompressor();            // limitador final para no romper
+      limite.threshold.value = -1; limite.knee.value = 0; limite.ratio.value = 20; limite.attack.value = 0.001;
+      comp.connect(subir); subir.connect(limite); limite.connect(ac.destination);
+      salida = comp;
+    }
+    if (ac.state === "suspended") ac.resume();
+  } catch (e) { ac = null; }
+}
+function nota(frec, ini, dur, tipo = "square", vol = 0.9) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = tipo; o.frequency.value = frec;
+  g.gain.setValueAtTime(0.0001, ini);
+  g.gain.exponentialRampToValueAtTime(vol, ini + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, ini + dur);
+  o.connect(g); g.connect(salida);
+  o.start(ini); o.stop(ini + dur + 0.02);
+}
+function ruido(ini, dur, vol = 0.9) {
+  if (!ac) return;
+  const b = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+  const s = ac.createBufferSource(), g = ac.createGain();
+  s.buffer = b; g.gain.value = vol; s.connect(g); g.connect(salida); s.start(ini);
+}
+// "Tic" de ruleta en cada nombre (se pone más grave mientras frena)
+function sonidoTic(t) {
+  if (!ac || !$("sonido").checked) return;
+  const ahora = ac.currentTime;
+  nota(1400 - 600 * t, ahora, 0.05, "square", 1);
+  ruido(ahora, 0.02, 0.5);
+}
+// Fanfarria final + platillo
+function sonidoGanador() {
+  if (!ac || !$("sonido").checked) return;
+  const t = ac.currentTime + 0.02;
+  ruido(t, 0.25, 1);                                   // golpe
+  [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.36]].forEach(([f, d]) => {
+    nota(f, t + d, 0.22, "sawtooth", 1);
+    nota(f * 2, t + d, 0.22, "square", 0.5);
+  });
+  [523, 659, 784, 1047].forEach(f => nota(f, t + 0.52, 1.1, "sawtooth", 0.9));   // acorde largo
+  ruido(t + 0.52, 0.9, 0.8);                           // platillo
+}
 
 /* ================= CONFETI ================= */
 function confeti() {
