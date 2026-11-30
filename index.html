@@ -12,13 +12,24 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 17px; }
-  main { max-width: 640px; margin: 0 auto; padding: 16px 14px 40px; }
-  h1 { font-size: 1.35rem; margin: 0 0 4px; }
-  .sub { color: var(--muted); font-size: .9rem; margin-bottom: 14px; }
+  .app { max-width: 640px; margin: 0 auto; padding: 12px 14px 40px; }
+  button { font: inherit; cursor: pointer; }
+
+  /* Barra superior: pantallas + giro */
+  .top { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .tabs { display: flex; flex: 1; background: #e8edf3; border-radius: 12px; padding: 4px; gap: 4px; }
+  .tab { flex: 1; border: 0; background: none; padding: 10px 6px; border-radius: 9px; font-weight: 700;
+    color: #374151; min-height: 44px; }
+  .tab.on { background: var(--card); color: var(--azul); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .giro { border: 2px solid var(--azul); background: var(--card); color: var(--azul); font-weight: 700;
+    border-radius: 12px; padding: 8px 10px; min-height: 48px; white-space: nowrap; }
+
+  h1 { font-size: 1.3rem; margin: 0 0 2px; }
+  .sub { color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
 
   .grupos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .grupo { font: inherit; font-weight: 700; padding: 12px 6px; border-radius: 12px; cursor: pointer;
-    border: 2px solid var(--line); background: var(--card); color: var(--text); min-height: 52px; }
+  .grupo { font-weight: 700; padding: 10px 6px; border-radius: 12px; border: 2px solid var(--line);
+    background: var(--card); color: var(--text); min-height: 52px; }
   .grupo small { display: block; font-weight: 500; color: var(--muted); font-size: .8rem; }
   .grupo.on { border-color: var(--azul); background: var(--azul); color: #fff; }
   .grupo.on small { color: #dbe6f2; }
@@ -31,25 +42,24 @@
   .pantalla { position: relative; overflow: hidden; background: var(--card); border: 3px solid var(--line);
     border-radius: 18px; min-height: 170px; display: flex; flex-direction: column; align-items: center;
     justify-content: center; text-align: center; padding: 18px 14px; transition: border-color .3s, background .3s; }
-  .pantalla .tag { font-size: .85rem; color: var(--muted); font-weight: 600; min-height: 1.2em; }
-  .pantalla .nombre { font-size: 1.9rem; font-weight: 800; line-height: 1.2; margin-top: 6px;
-    word-break: break-word; }
+  .pantalla .tag { font-size: .9rem; color: var(--muted); font-weight: 600; min-height: 1.2em; }
+  .pantalla .nombre { font-size: 1.9rem; font-weight: 800; line-height: 1.2; margin-top: 6px; word-break: break-word; }
   .pantalla.girando .nombre { color: var(--muted); }
   .pantalla.ganador { border-color: var(--oro); background: #fff8db; animation: pop .5s ease; }
   .pantalla.ganador .nombre { color: var(--text); font-size: 2.2rem; }
   @keyframes pop { 0% { transform: scale(.94); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
   .barra { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--azul); width: 0; }
 
-  .btn { font: inherit; font-weight: 800; font-size: 1.25rem; width: 100%; min-height: 60px;
-    margin-top: 14px; border: 0; border-radius: 14px; background: var(--azul); color: #fff; cursor: pointer;
-    box-shadow: 0 3px 8px rgba(47,93,138,.3); }
+  .btn { font-weight: 800; font-size: 1.25rem; width: 100%; min-height: 60px; margin-top: 14px; border: 0;
+    border-radius: 14px; background: var(--azul); color: #fff; box-shadow: 0 3px 8px rgba(47,93,138,.3); }
   .btn:disabled { opacity: .55; cursor: default; }
-  .btn:focus-visible, .grupo:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+  .btn.verde { background: #15803d; box-shadow: 0 3px 8px rgba(21,128,61,.3); }
+  button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
 
   .caja { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 16px; }
   .caja h2 { font-size: 1rem; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
-  .link { font: inherit; font-size: .9rem; background: none; border: 0; color: var(--azul);
-    font-weight: 600; text-decoration: underline; cursor: pointer; padding: 6px 2px; }
+  .link { font-size: .9rem; background: none; border: 0; color: var(--azul); font-weight: 600;
+    text-decoration: underline; padding: 6px 2px; }
   ol { margin: 0; padding-left: 22px; }
   ol li { padding: 3px 0; }
   .chip { font-size: .72rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; color: #fff; margin-left: 6px; }
@@ -57,108 +67,224 @@
   .msg { color: var(--muted); font-size: .9rem; }
   .lista { columns: 2; column-gap: 16px; font-size: .9rem; margin: 0; padding-left: 18px; }
   .lista li.salio { color: var(--muted); text-decoration: line-through; }
+
+  /* Pantalla de lista */
+  label.t { display: block; font-weight: 700; margin: 14px 0 6px; }
+  label.t.b { color: var(--b); } label.t.g { color: var(--g); }
+  input.txt { width: 100%; font-size: 1rem; padding: 12px; border: 1px solid #d0d5db; border-radius: 10px; }
+  textarea { width: 100%; min-height: 200px; font: inherit; font-size: .95rem; line-height: 1.4; padding: 10px;
+    border: 2px solid #d0d5db; border-radius: 12px; resize: vertical; background: #fff; }
+  textarea#txtB { border-color: #bfd3fb; } textarea#txtG { border-color: #f6c3db; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cuenta { font-size: .85rem; color: var(--muted); margin-top: 4px; }
+  .aviso { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #ecfdf3; color: #166534;
+    font-weight: 600; text-align: center; }
+
   .version { text-align: center; color: var(--muted); font-size: .75rem; margin-top: 18px; }
   canvas#confeti { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
   [hidden] { display: none !important; }
+
+  /* ---------- Modo apaisado ---------- */
+  /* Si el celular no deja girar la pantalla, se gira la página con CSS */
+  body.rotado .app { position: fixed; top: 0; left: 100vw; width: 100vh; height: 100vw; max-width: none;
+    transform: rotate(90deg); transform-origin: top left; overflow: auto; margin: 0; background: var(--bg); }
+  body.horizontal .app { max-width: none; }
+  body.horizontal #pSortear .grid-h { display: grid; grid-template-columns: minmax(240px, 34%) 1fr; gap: 16px; align-items: stretch; }
+  body.horizontal #pSortear .pantalla { min-height: 100%; }
+  body.horizontal #pSortear .pantalla .nombre { font-size: 2.6rem; }
+  body.horizontal #pSortear .pantalla.ganador .nombre { font-size: 3.2rem; }
+  body.horizontal .app { padding-top: 8px; }
+  body.horizontal .top { margin-bottom: 6px; }
+  body.horizontal h1 { display: none; }
+  body.horizontal .sub { margin-bottom: 8px; }
+  body.horizontal #pSortear .grupo { min-height: 46px; padding: 6px 4px; }
+  body.horizontal #pSortear .op { margin: 8px 2px; font-size: .85rem; }
+  body.horizontal #pSortear .btn { margin-top: 4px; min-height: 56px; }
+  body.horizontal #pSortear .pantalla { min-height: 190px; }
+  body.horizontal #pSortear .caja.curso { display: none; }
+  body.horizontal .cols textarea { min-height: 150px; }
+
   @media (prefers-reduced-motion: reduce) { .pantalla.ganador { animation: none; } }
 </style>
 </head>
 <body>
 <canvas id="confeti"></canvas>
-<main>
+<div class="app" id="app">
+
+  <div class="top">
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-p="pSortear" type="button" role="tab">🎲 Sortear</button>
+      <button class="tab" data-p="pLista" type="button" role="tab">✏️ Lista</button>
+    </div>
+    <button class="giro" id="giro" type="button">🔄 Apaisado</button>
+  </div>
+
   <h1>🎲 Sorteo de nombres</h1>
-  <div class="sub" id="sub">5to A</div>
+  <div class="sub" id="sub"></div>
 
-  <div class="grupos" role="group" aria-label="Grupo para sortear">
-    <button class="grupo on" data-g="todos" type="button">Todos<small id="nTodos"></small></button>
-    <button class="grupo" data-g="b" type="button">Varones<small id="nB"></small></button>
-    <button class="grupo" data-g="g" type="button">Chicas<small id="nG"></small></button>
-  </div>
+  <!-- ================= PANTALLA 1: SORTEAR ================= -->
+  <section id="pSortear">
+    <div class="grid-h">
+      <div>
+        <div class="grupos" role="group" aria-label="Grupo para sortear">
+          <button class="grupo on" data-g="todos" type="button">Todos<small id="nTodos"></small></button>
+          <button class="grupo" data-g="b" type="button">Varones<small id="nB"></small></button>
+          <button class="grupo" data-g="g" type="button">Chicas<small id="nG"></small></button>
+        </div>
+        <label class="op"><input type="checkbox" id="noRepetir" checked> No repetir a los que ya salieron</label>
+        <button class="btn" id="sortear" type="button">🎲 Sortear</button>
+      </div>
 
-  <label class="op"><input type="checkbox" id="noRepetir" checked> No repetir (no vuelven a salir los que ya salieron)</label>
+      <div class="pantalla" id="pantalla" aria-live="polite">
+        <div class="tag" id="tag">Elegí un grupo y tocá Sortear</div>
+        <div class="nombre" id="nombre">¿Quién será?</div>
+        <div class="barra" id="barra"></div>
+      </div>
+    </div>
 
-  <div class="pantalla" id="pantalla" aria-live="polite">
-    <div class="tag" id="tag">Elegí un grupo y tocá Sortear</div>
-    <div class="nombre" id="nombre">¿Quién será?</div>
-    <div class="barra" id="barra"></div>
-  </div>
+    <div class="caja">
+      <h2><span>Ya salieron (<span id="nSalieron">0</span>)</span>
+        <button class="link" id="reiniciar" type="button">Reiniciar</button></h2>
+      <ol id="historial"></ol>
+      <div class="msg" id="sinHistorial">Todavía no se sorteó a nadie.</div>
+    </div>
 
-  <button class="btn" id="sortear" type="button">🎲 Sortear</button>
+    <div class="caja curso">
+      <h2><span>Lista del curso</span></h2>
+      <ul class="lista" id="lista"></ul>
+    </div>
+  </section>
 
-  <div class="caja">
-    <h2><span>Ya salieron (<span id="nSalieron">0</span>)</span>
-      <button class="link" id="reiniciar" type="button">Reiniciar</button></h2>
-    <ol id="historial"></ol>
-    <div class="msg" id="sinHistorial">Todavía no se sorteó a nadie.</div>
-  </div>
+  <!-- ================= PANTALLA 2: LISTA ================= -->
+  <section id="pLista" hidden>
+    <p class="msg" style="margin:0">Pegá los nombres, uno por renglón. Podés copiarlos directo de la planilla.</p>
 
-  <div class="caja">
-    <h2><span>Lista del curso</span></h2>
-    <ul class="lista" id="lista"></ul>
-  </div>
+    <label class="t" for="txtCurso">Nombre del curso</label>
+    <input class="txt" id="txtCurso" type="text" placeholder="Ej.: 5to A">
 
-  <div class="version">Versión 1.0 · 30/11/2026</div>
-</main>
+    <div class="cols">
+      <div>
+        <label class="t b" for="txtB">👦 Chicos</label>
+        <textarea id="txtB" placeholder="Pegá acá los varones…"></textarea>
+        <div class="cuenta" id="cuentaB">0 nombres</div>
+      </div>
+      <div>
+        <label class="t g" for="txtG">👧 Chicas</label>
+        <textarea id="txtG" placeholder="Pegá acá las chicas…"></textarea>
+        <div class="cuenta" id="cuentaG">0 nombres</div>
+      </div>
+    </div>
+
+    <button class="btn verde" id="guardarLista" type="button">💾 Guardar y volver a sortear</button>
+    <div class="aviso" id="avisoLista" hidden></div>
+    <p class="msg" style="text-align:center">
+      Si pegás la lista con la letra adelante (<b>b</b> o <b>g</b>), cada nombre va a su grupo aunque esté en el otro cuadro.<br>
+      <button class="link" id="restaurar" type="button">Volver a la lista original de 5to A</button>
+    </p>
+  </section>
+
+  <div class="version">Versión 1.1 · 30/11/2026</div>
+</div>
 
 <script>
-/* ===== LISTA DE ALUMNOS =====
-   b = varón, g = chica. Para otro curso, cambiá esta lista. */
-const CURSO = "5to A";
-const ALUMNOS = [
-  ["b", "Alderete, Isaías Maximiliano"],
-  ["b", "Benitez, Matheo Jorge"],
-  ["b", "Figueroa Germán"],
-  ["b", "Gómez Gerónimo"],
-  ["b", "González Lucas"],
-  ["b", "Herrera Felipe"],
-  ["b", "Ramírez Colque Thiago"],
-  ["b", "Rolón Austin Nehemías"],
-  ["b", "Sánchez Emanuel Ian"],
-  ["g", "Aieta Bianca Mailen"],
-  ["g", "Araujo, Valentina"],
-  ["g", "Arias, Charo"],
-  ["g", "Brandán, Maia Michelle"],
-  ["g", "Cataldo Dezza, Yazmin Ailén"],
-  ["g", "Coronel Valentina Abigail"],
-  ["g", "Da Cunha Carvalo, Alma Quimey"],
-  ["g", "Farias, Nahiara"],
-  ["g", "Fernández Abbi Isabella"],
-  ["g", "Guzmán Francesca"],
-  ["g", "Ibarra Barrionuevo Juana"],
-  ["g", "Lasso de la Vega Magalí"],
-  ["g", "Luján Zoé"],
-  ["g", "Mansilla Kaila"],
-  ["g", "Palombo Morena Quimey"],
-  ["g", "Quiroga Nicole"],
-  ["g", "Regenjo Emily"],
-  ["g", "Ríos Victoria Oriana"],
-  ["g", "Sánchez Amber"],
-  ["g", "Segura Cajal Ailén"],
-  ["g", "Weidle Cielo Isabela"],
-  ["g", "Iriarte Francesca"],
-  ["g", "Alderete, Connie Priscila"]
-].map(([g, n]) => ({ g, n: n.trim() }));
-
+/* ===== LISTA ORIGINAL (5to A) — b = varón, g = chica ===== */
+const ORIGINAL = {
+  curso: "5to A",
+  b: ["Alderete, Isaías Maximiliano", "Benitez, Matheo Jorge", "Figueroa Germán", "Gómez Gerónimo",
+      "González Lucas", "Herrera Felipe", "Ramírez Colque Thiago", "Rolón Austin Nehemías", "Sánchez Emanuel Ian"],
+  g: ["Aieta Bianca Mailen", "Araujo, Valentina", "Arias, Charo", "Brandán, Maia Michelle",
+      "Cataldo Dezza, Yazmin Ailén", "Coronel Valentina Abigail", "Da Cunha Carvalo, Alma Quimey",
+      "Farias, Nahiara", "Fernández Abbi Isabella", "Guzmán Francesca", "Ibarra Barrionuevo Juana",
+      "Lasso de la Vega Magalí", "Luján Zoé", "Mansilla Kaila", "Palombo Morena Quimey", "Quiroga Nicole",
+      "Regenjo Emily", "Ríos Victoria Oriana", "Sánchez Amber", "Segura Cajal Ailén", "Weidle Cielo Isabela",
+      "Iriarte Francesca", "Alderete, Connie Priscila"]
+};
 const DURACION = 5000; // milisegundos de animación
 
 const $ = id => document.getElementById(id);
-$("sub").textContent = CURSO + " · " + ALUMNOS.length + " alumnos";
+const leerLS = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } };
+const guardarLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
+let datos = leerLS("sorteo:lista", ORIGINAL);
+let ALUMNOS = [];
 let grupo = "todos";
-let salieron = [];      // nombres en el orden en que salieron
+let salieron = [];
 let girando = false;
 
-// Guardado en el navegador (por si se recarga la página)
-const CLAVE = "sorteo:" + CURSO;
-try { salieron = JSON.parse(localStorage.getItem(CLAVE) || "[]").filter(n => ALUMNOS.some(a => a.n === n)); } catch (e) {}
-const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(salieron)); } catch (e) {} };
+function cargarDatos() {
+  ALUMNOS = [...datos.b.map(n => ({ g: "b", n })), ...datos.g.map(n => ({ g: "g", n }))];
+  salieron = leerLS("sorteo:salieron:" + datos.curso, []).filter(n => ALUMNOS.some(a => a.n === n));
+  $("sub").textContent = (datos.curso || "Curso") + " · " + ALUMNOS.length + " alumnos";
+  document.title = "Sorteo · " + (datos.curso || "nombres");
+}
+const guardarSalieron = () => guardarLS("sorteo:salieron:" + datos.curso, salieron);
 
+/* ================= PANTALLAS ================= */
+function mostrar(p) {
+  if (girando) return;
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.p === p));
+  $("pSortear").hidden = p !== "pSortear";
+  $("pLista").hidden = p !== "pLista";
+  if (p === "pLista") llenarEditor();
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => mostrar(t.dataset.p));
+
+/* ================= EDITOR DE LISTA ================= */
+function llenarEditor() {
+  $("txtCurso").value = datos.curso || "";
+  $("txtB").value = datos.b.join("\n");
+  $("txtG").value = datos.g.join("\n");
+  $("avisoLista").hidden = true;
+  contar();
+}
+// Separa los renglones; si empiezan con "b" o "g" + espacio/tab, los manda a ese grupo
+function leerCuadros() {
+  const res = { b: [], g: [] };
+  [["b", $("txtB").value], ["g", $("txtG").value]].forEach(([def, texto]) => {
+    texto.split(/\r?\n/).forEach(l => {
+      let linea = l.replace(/\s+/g, " ").trim();
+      if (!linea) return;
+      let g = def;
+      const m = linea.match(/^([bg])\s+(.+)$/i);
+      if (m) { g = m[1].toLowerCase(); linea = m[2].trim(); }
+      if (res.b.indexOf(linea) === -1 && res.g.indexOf(linea) === -1) res[g].push(linea);
+    });
+  });
+  return res;
+}
+function contar() {
+  const r = leerCuadros();
+  $("cuentaB").textContent = r.b.length + " nombre" + (r.b.length === 1 ? "" : "s");
+  $("cuentaG").textContent = r.g.length + " nombre" + (r.g.length === 1 ? "" : "s");
+}
+$("txtB").oninput = contar; $("txtG").oninput = contar;
+
+$("guardarLista").onclick = () => {
+  const r = leerCuadros();
+  if (!r.b.length && !r.g.length) { alert("Pegá al menos un nombre."); return; }
+  datos = { curso: $("txtCurso").value.trim() || "Curso", b: r.b, g: r.g };
+  guardarLS("sorteo:lista", datos);
+  cargarDatos();
+  reiniciarPantalla();
+  actualizar();
+  $("avisoLista").textContent = "✅ Lista guardada: " + r.b.length + " chicos y " + r.g.length + " chicas";
+  $("avisoLista").hidden = false;
+  setTimeout(() => mostrar("pSortear"), 900);
+};
+$("restaurar").onclick = () => {
+  if (!confirm("¿Volver a la lista original de 5to A?")) return;
+  datos = JSON.parse(JSON.stringify(ORIGINAL));
+  guardarLS("sorteo:lista", datos);
+  cargarDatos(); actualizar(); llenarEditor();
+};
+
+/* ================= SORTEO ================= */
 const delGrupo = () => ALUMNOS.filter(a => grupo === "todos" || a.g === grupo);
-const disponibles = () => delGrupo().filter(a => !$("noRepetir").checked || salieron.indexOf(a.n) === -1);
+const libre = a => !$("noRepetir").checked || salieron.indexOf(a.n) === -1;
+const disponibles = () => delGrupo().filter(libre);
 
 function actualizar() {
-  const libres = a => !$("noRepetir").checked || salieron.indexOf(a.n) === -1;
-  const cuenta = g => ALUMNOS.filter(a => (g === "todos" || a.g === g) && libres(a)).length;
+  const cuenta = g => ALUMNOS.filter(a => (g === "todos" || a.g === g) && libre(a)).length;
   $("nTodos").textContent = cuenta("todos") + " disponibles";
   $("nB").textContent = cuenta("b") + " disponibles";
   $("nG").textContent = cuenta("g") + " disponibles";
@@ -190,6 +316,11 @@ function actualizar() {
     $("sortear").textContent = n === 0 ? "Ya salieron todos de este grupo" : "🎲 Sortear";
   }
 }
+function reiniciarPantalla() {
+  $("pantalla").className = "pantalla";
+  $("tag").textContent = "Elegí un grupo y tocá Sortear";
+  $("nombre").textContent = "¿Quién será?";
+}
 
 document.querySelectorAll(".grupo").forEach(b => b.onclick = () => {
   if (girando) return;
@@ -201,20 +332,17 @@ $("noRepetir").onchange = actualizar;
 $("reiniciar").onclick = () => {
   if (girando) return;
   if (salieron.length && !confirm("¿Borrar la lista de los que ya salieron?")) return;
-  salieron = []; guardar(); actualizar();
-  $("pantalla").className = "pantalla";
-  $("tag").textContent = "Elegí un grupo y tocá Sortear";
-  $("nombre").textContent = "¿Quién será?";
+  salieron = []; guardarSalieron(); actualizar(); reiniciarPantalla();
 };
 
-/* ---------- Sorteo con animación: rápido al principio y cada vez más lento ---------- */
+// Animación: rápido al principio y cada vez más lento, durante 5 segundos
 $("sortear").onclick = () => {
   const lista = disponibles();
   if (!lista.length || girando) return;
   girando = true;
   $("sortear").disabled = true;
   $("sortear").textContent = "Sorteando…";
-  document.querySelectorAll(".grupo").forEach(b => b.disabled = true);
+  document.querySelectorAll(".grupo, .tab").forEach(b => b.disabled = true);
 
   const ganador = lista[Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * lista.length)];
   const pantalla = $("pantalla");
@@ -234,26 +362,49 @@ $("sortear").onclick = () => {
     do { a = lista[Math.floor(Math.random() * lista.length)]; } while (lista.length > 1 && a.n === anterior);
     anterior = a.n;
     $("nombre").textContent = a.n;
-    // intervalo: de 50 ms a 450 ms (se va frenando)
-    const espera = 50 + 400 * t * t;
-    setTimeout(paso, espera);
+    setTimeout(paso, 50 + 400 * t * t);   // de 50 ms a 450 ms
   }
-
   function terminar() {
     $("barra").style.width = "0";
     $("nombre").textContent = ganador.n;
     $("tag").textContent = "🎉 ¡Salió " + (ganador.g === "b" ? "él" : "ella") + "!";
     pantalla.className = "pantalla ganador";
-    salieron.push(ganador.n); guardar();
+    salieron.push(ganador.n); guardarSalieron();
     girando = false;
-    document.querySelectorAll(".grupo").forEach(b => b.disabled = false);
+    document.querySelectorAll(".grupo, .tab").forEach(b => b.disabled = false);
     actualizar();
     if (!reducido) confeti();
   }
   paso();
 };
 
-/* ---------- Confeti ---------- */
+/* ================= MODO APAISADO / VERTICAL ================= */
+let apaisado = false;
+async function ponerApaisado() {
+  apaisado = true;
+  document.body.classList.add("horizontal");
+  $("giro").textContent = "↩️ Vertical";
+  // 1) Intento girar la pantalla de verdad (funciona en Android con pantalla completa)
+  try {
+    if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    await screen.orientation.lock("landscape");
+    return;
+  } catch (e) { /* no se pudo: sigo con el plan B */ }
+  // 2) Si el celular está en vertical, giro la página con CSS
+  if (innerHeight > innerWidth) document.body.classList.add("rotado");
+}
+async function ponerVertical() {
+  apaisado = false;
+  document.body.classList.remove("horizontal", "rotado");
+  $("giro").textContent = "🔄 Apaisado";
+  try { screen.orientation.unlock(); } catch (e) {}
+  try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
+}
+$("giro").onclick = () => apaisado ? ponerVertical() : ponerApaisado();
+// Si el usuario sale de pantalla completa con el botón "atrás", vuelve a vertical
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && apaisado && !document.body.classList.contains("rotado")) ponerVertical(); });
+
+/* ================= CONFETI ================= */
 function confeti() {
   const cv = $("confeti"), ctx = cv.getContext("2d");
   cv.width = innerWidth; cv.height = innerHeight;
@@ -277,6 +428,7 @@ function confeti() {
   })();
 }
 
+cargarDatos();
 actualizar();
 </script>
 </body>
