@@ -98,6 +98,16 @@
   .alumno.aus .nom { text-decoration: line-through; }
   .alumno.aus .est { background: #b91c1c; }
   .lista li.aus { color: #b91c1c; }
+  .selCurso { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .selCurso label { font-weight: 700; }
+  .selCurso select { font: inherit; font-weight: 700; font-size: 1.05rem; padding: 8px 10px; min-height: 44px;
+    border: 2px solid var(--azul); border-radius: 10px; background: #fff; color: var(--azul); max-width: 60%; }
+  .selCurso .sub { margin: 0; }
+  .fila2 { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .fila2 button { flex: 1; min-width: 140px; min-height: 46px; border-radius: 12px; font-weight: 700;
+    border: 2px solid var(--line); background: var(--card); color: var(--text); }
+  .fila2 button.peligro { color: #b91c1c; border-color: #fecaca; }
+  .modo { font-weight: 700; color: var(--azul); margin-top: 10px; }
   .version { text-align: center; color: var(--muted); font-size: .75rem; margin-top: 18px; }
   canvas#confeti { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
   [hidden] { display: none !important; }
@@ -159,7 +169,11 @@
   </div>
 
   <h1>🎲 Sorteo de nombres</h1>
-  <div class="sub" id="sub"></div>
+  <div class="selCurso">
+    <label for="selCurso">Curso:</label>
+    <select id="selCurso"></select>
+    <span class="sub" id="sub"></span>
+  </div>
 
   <!-- ================= PANTALLA 1: SORTEAR ================= -->
   <section id="pSortear">
@@ -218,6 +232,7 @@
   <!-- ================= PANTALLA 3: LISTA ================= -->
   <section id="pLista" hidden>
     <p class="msg" style="margin:0">Pegá los nombres, uno por renglón. Podés copiarlos directo de la planilla.</p>
+    <div class="modo" id="modoEditor"></div>
 
     <label class="t" for="txtCurso">Nombre del curso</label>
     <input class="txt" id="txtCurso" type="text" placeholder="Ej.: 5to A">
@@ -237,13 +252,17 @@
 
     <button class="btn verde" id="guardarLista" type="button">💾 Guardar y volver a sortear</button>
     <div class="aviso" id="avisoLista" hidden></div>
+    <div class="fila2">
+      <button type="button" id="nuevoCurso">➕ Nuevo curso</button>
+      <button type="button" class="peligro" id="borrarCurso">🗑 Borrar este curso</button>
+    </div>
     <p class="msg" style="text-align:center">
       Si pegás la lista con la letra adelante (<b>b</b> o <b>g</b>), cada nombre va a su grupo aunque esté en el otro cuadro.<br>
-      <button class="link" id="restaurar" type="button">Volver a la lista original de 5to A</button>
+      <button class="link" id="restaurar" type="button">Recuperar la lista original de 5to A</button>
     </p>
   </section>
 
-  <div class="version">Versión 1.4 · 30/11/2026</div>
+  <div class="version">Versión 1.5 · 02/12/2026</div>
 
   <!-- Pantalla grande que aparece al sortear -->
   <div class="grande" id="grande" hidden aria-live="polite">
@@ -276,7 +295,21 @@ const $ = id => document.getElementById(id);
 const leerLS = (k, def) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } };
 const guardarLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
-let datos = leerLS("sorteo:lista", ORIGINAL);
+/* Cursos guardados: { "5to A": {b:[...], g:[...]}, "5to B": {...} } */
+let cursos = leerLS("sorteo:cursos", null);
+if (!cursos) {
+  cursos = {};
+  const vieja = leerLS("sorteo:lista", null);          // lista guardada con la versión anterior
+  if (vieja && (vieja.b.length || vieja.g.length)) cursos[vieja.curso || "Curso"] = { b: vieja.b, g: vieja.g };
+  if (!cursos[ORIGINAL.curso]) cursos[ORIGINAL.curso] = { b: ORIGINAL.b.slice(), g: ORIGINAL.g.slice() };
+}
+const nombresCursos = () => Object.keys(cursos).sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+let actual = leerLS("sorteo:actual", null);
+if (!cursos[actual]) actual = (leerLS("sorteo:lista", {}) || {}).curso in cursos ? leerLS("sorteo:lista", {}).curso : nombresCursos()[0];
+let datos = { curso: actual, b: cursos[actual].b, g: cursos[actual].g };
+const guardarCursos = () => { guardarLS("sorteo:cursos", cursos); guardarLS("sorteo:actual", actual); };
+guardarCursos();
+let editando = actual;   // curso que se está editando en la pantalla Lista (null = curso nuevo)
 let ALUMNOS = [];
 let grupo = "todos";
 let salieron = [];
@@ -293,10 +326,33 @@ function cargarDatos() {
   ALUMNOS = [...datos.b.map(n => ({ g: "b", n })), ...datos.g.map(n => ({ g: "g", n }))];
   ausentes = leerLS(claveAsis(), []).filter(n => ALUMNOS.some(a => a.n === n));
   salieron = leerLS("sorteo:salieron:" + datos.curso, []).filter(n => ALUMNOS.some(a => a.n === n));
-  $("sub").textContent = (datos.curso || "Curso") + " · " + ALUMNOS.length + " alumnos";
+  $("sub").textContent = ALUMNOS.length + " alumnos";
+  armarSelector();
   document.title = "Sorteo · " + (datos.curso || "nombres");
 }
 const guardarSalieron = () => guardarLS("sorteo:salieron:" + datos.curso, salieron);
+
+/* ================= ELEGIR CURSO ================= */
+function armarSelector() {
+  const s = $("selCurso");
+  s.innerHTML = "";
+  nombresCursos().forEach(n => {
+    const o = document.createElement("option");
+    o.value = n; o.textContent = n + " (" + (cursos[n].b.length + cursos[n].g.length) + ")";
+    if (n === actual) o.selected = true;
+    s.appendChild(o);
+  });
+}
+function elegirCurso(n) {
+  if (!cursos[n]) return;
+  actual = n; editando = n;
+  datos = { curso: n, b: cursos[n].b, g: cursos[n].g };
+  guardarCursos();
+  cargarDatos(); reiniciarPantalla(); actualizar();
+  if (!$("pAsis").hidden) armarAsistencia();
+  if (!$("pLista").hidden) llenarEditor();
+}
+$("selCurso").onchange = () => { if (girando) { armarSelector(); return; } elegirCurso($("selCurso").value); };
 
 /* ================= PANTALLAS ================= */
 function mostrar(p) {
@@ -312,12 +368,30 @@ document.querySelectorAll(".tab").forEach(t => t.onclick = () => mostrar(t.datas
 
 /* ================= EDITOR DE LISTA ================= */
 function llenarEditor() {
+  editando = actual;
+  $("modoEditor").textContent = "✏️ Editando: " + actual;
   $("txtCurso").value = datos.curso || "";
   $("txtB").value = datos.b.join("\n");
   $("txtG").value = datos.g.join("\n");
   $("avisoLista").hidden = true;
   contar();
 }
+$("nuevoCurso").onclick = () => {
+  editando = null;
+  $("modoEditor").textContent = "➕ Curso nuevo: escribí el nombre y pegá los alumnos";
+  $("txtCurso").value = ""; $("txtB").value = ""; $("txtG").value = "";
+  $("avisoLista").hidden = true;
+  contar();
+  $("txtCurso").focus();
+};
+$("borrarCurso").onclick = () => {
+  if (editando === null) { llenarEditor(); return; }
+  if (!confirm("¿Borrar el curso \"" + editando + "\" y su lista de alumnos?")) return;
+  delete cursos[editando];
+  if (!nombresCursos().length) cursos[ORIGINAL.curso] = { b: ORIGINAL.b.slice(), g: ORIGINAL.g.slice() };
+  elegirCurso(nombresCursos()[0]);
+  llenarEditor();
+};
 // Separa los renglones; si empiezan con "b" o "g" + espacio/tab, los manda a ese grupo
 function leerCuadros() {
   const res = { b: [], g: [] };
@@ -343,8 +417,13 @@ $("txtB").oninput = contar; $("txtG").oninput = contar;
 $("guardarLista").onclick = () => {
   const r = leerCuadros();
   if (!r.b.length && !r.g.length) { alert("Pegá al menos un nombre."); return; }
-  datos = { curso: $("txtCurso").value.trim() || "Curso", b: r.b, g: r.g };
-  guardarLS("sorteo:lista", datos);
+  const nombre = $("txtCurso").value.trim() || "Curso";
+  if (nombre !== editando && cursos[nombre] && !confirm("Ya existe un curso llamado \"" + nombre + "\". ¿Reemplazar su lista?")) return;
+  if (editando !== null && nombre !== editando) delete cursos[editando];   // se le cambió el nombre
+  cursos[nombre] = { b: r.b, g: r.g };
+  actual = nombre; editando = nombre;
+  datos = { curso: nombre, b: r.b, g: r.g };
+  guardarCursos();
   cargarDatos();
   reiniciarPantalla();
   actualizar();
@@ -353,10 +432,9 @@ $("guardarLista").onclick = () => {
   setTimeout(() => mostrar("pSortear"), 900);
 };
 $("restaurar").onclick = () => {
-  if (!confirm("¿Volver a la lista original de 5to A?")) return;
-  datos = JSON.parse(JSON.stringify(ORIGINAL));
-  guardarLS("sorteo:lista", datos);
-  cargarDatos(); actualizar(); llenarEditor();
+  if (cursos[ORIGINAL.curso] && !confirm("¿Reemplazar la lista de \"" + ORIGINAL.curso + "\" por la original?")) return;
+  cursos[ORIGINAL.curso] = { b: ORIGINAL.b.slice(), g: ORIGINAL.g.slice() };
+  elegirCurso(ORIGINAL.curso); llenarEditor();
 };
 
 /* ================= ASISTENCIA ================= */
@@ -408,9 +486,10 @@ const disponibles = () => delGrupo().filter(libre);
 
 function actualizar() {
   const cuenta = g => ALUMNOS.filter(a => (g === "todos" || a.g === g) && libre(a)).length;
-  $("nTodos").textContent = cuenta("todos") + " disponibles";
-  $("nB").textContent = cuenta("b") + " disponibles";
-  $("nG").textContent = cuenta("g") + " disponibles";
+  const disp = n => n + (n === 1 ? " disponible" : " disponibles");
+  $("nTodos").textContent = disp(cuenta("todos"));
+  $("nB").textContent = disp(cuenta("b"));
+  $("nG").textContent = disp(cuenta("g"));
 
   $("nSalieron").textContent = salieron.length;
   $("sinHistorial").hidden = salieron.length > 0;
@@ -466,7 +545,7 @@ $("sortear").onclick = () => {
   girando = true;
   $("sortear").disabled = true;
   $("sortear").textContent = "Sorteando…";
-  document.querySelectorAll(".grupo, .tab").forEach(b => b.disabled = true);
+  document.querySelectorAll(".grupo, .tab, #selCurso").forEach(b => b.disabled = true);
 
   const ganador = lista[Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * lista.length)];
   const pantalla = $("pantalla");
@@ -504,7 +583,7 @@ $("sortear").onclick = () => {
     pantalla.className = "pantalla ganador";
     salieron.push(ganador.n); guardarSalieron();
     girando = false;
-    document.querySelectorAll(".grupo, .tab").forEach(b => b.disabled = false);
+    document.querySelectorAll(".grupo, .tab, #selCurso").forEach(b => b.disabled = false);
     actualizar();
     if (!reducido) confeti();
   }
